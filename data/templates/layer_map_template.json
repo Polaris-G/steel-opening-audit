@@ -1,0 +1,39 @@
+{
+  "$schema_version": "1.0",
+  "template_name": "default_uncalibrated",
+  "detailing_vendor": "待定",
+  "notice": "图层映射仅用于辅助识别与降噪，任何图层（包括螺栓层、隐藏线层、图框层）均不得作为单独排除开口的依据；技术说明中的开孔要求必须保留。",
+  "never_exclude_by_layer_alone": true,
+  "layer_roles": {
+    "outline": {
+      "exact_names": [],
+      "regex_patterns": ["(?i)(outline|contour|plate|steel|轮廓|实体|板)"],
+      "note": "构件或板件主轮廓线"
+    },
+    "hidden": {
+      "exact_names": [],
+      "regex_patterns": ["(?i)(hidden|dash|虚线|隐藏)"],
+      "note": "隐藏线，可能反映背面孔洞或切口"
+    },
+    "bolt_or_hole": {
+      "exact_names": [],
+      "regex_patterns": ["(?i)(bolt|hole|screw|螺栓|孔)"],
+      "note": "严禁整层剔除，大径螺栓孔或套管孔仍需按尺寸复核"
+    },
+    "dimension": {
+      "exact_names": [],
+      "regex_patterns": ["(?i)(dim|标注|尺寸)"],
+      "note": "尺寸标注，需检查是否存在手改覆写文本"
+    },
+    "text_and_callout": {
+      "exact_names": [],
+      "regex_patterns": ["(?i)(text|note|callout|leader|文字|说明|引线)"],
+      "note": "孔径文字、引线及技术说明"
+    },
+    "titleblock_and_frame": {
+      "exact_names": [],
+      "regex_patterns": ["(?i)(frame|border|title|图框|图签)"],
+      "note": "提取图号/构件号/版次；勿过滤图框内附带的技术说明文字"
+    }
+  }
+}

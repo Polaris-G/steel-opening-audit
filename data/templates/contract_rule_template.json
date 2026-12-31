@@ -1,0 +1,79 @@
+{
+  "$schema_version": "1.0",
+  "status": "UNCONFIGURED",
+  "notice": "项目合同规则初始模板：所有临界值必须保持 null，未确认前禁止套用方案示例数值（如 50 mm）。未配置规则时软件仍可扫描并标为「口径待核」，不得据此排除任何构件。",
+  "project_name": null,
+  "contract_ref": {
+    "contract_name": null,
+    "clause_number": null,
+    "clause_text": null,
+    "confirmed_by": null,
+    "confirmed_at": null,
+    "effective_revision": null
+  },
+  "rounding_policy": {
+    "compare_before_rounding": true,
+    "display_decimals": null,
+    "display_rule": null
+  },
+  "rules": [
+    {
+      "rule_id": "R-CIRCLE",
+      "opening_category": "圆孔/套管孔/螺栓孔",
+      "applies_to_component_types": [],
+      "dimension_metric": null,
+      "metric_options_hint": ["diameter_mm", "single_area_mm2"],
+      "operator": null,
+      "operator_options_hint": [">", ">="],
+      "threshold": null,
+      "unit": null,
+      "scope": "single",
+      "scope_options_hint": ["single", "aggregate"],
+      "hole_vs_nominal_bolt_policy": "成孔尺寸与螺栓公称直径分开判定，不得按螺栓图层一律剔除",
+      "process_exceptions": [],
+      "priority": 10
+    },
+    {
+      "rule_id": "R-RECT-SLOT",
+      "opening_category": "方孔/矩形孔/长圆孔",
+      "applies_to_component_types": [],
+      "combination_logic": null,
+      "combination_options_hint": ["ANY", "ALL"],
+      "conditions": [],
+      "slot_length_definition": null,
+      "slot_length_hint": ["overall_length_mm", "straight_segment_mm"],
+      "process_exceptions": [],
+      "priority": 20
+    },
+    {
+      "rule_id": "R-EDGE-NOTCH",
+      "opening_category": "边槽/切角/阶梯/过焊孔",
+      "applies_to_component_types": [],
+      "dimension_metric": null,
+      "metric_options_hint": ["opening_width_mm", "depth_mm", "removed_area_mm2"],
+      "operator": null,
+      "threshold": null,
+      "unit": null,
+      "baseline_edge_rule": null,
+      "process_exceptions": [],
+      "priority": 30
+    },
+    {
+      "rule_id": "R-IRREGULAR",
+      "opening_category": "异形孔/管件开槽/相贯口",
+      "applies_to_component_types": [],
+      "dimension_metric": null,
+      "operator": null,
+      "threshold": null,
+      "unit": null,
+      "fallback_policy": "二维投影不能代表实际尺寸或未归类形状时保留候选并转「待核」",
+      "priority": 40
+    }
+  ],
+  "deduction_policy": {
+    "status": "UNCONFIGURED",
+    "weight_basis": null,
+    "existing_deduction_notes": null,
+    "exempt_clauses": []
+  }
+}

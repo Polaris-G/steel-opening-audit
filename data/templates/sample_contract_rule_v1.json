@@ -1,0 +1,92 @@
+{
+  "$schema_version": "1.0",
+  "status": "CONFIRMED",
+  "notice": "示例合同规则配置（仅用于演示与试跑，正式结算前请按实际项目合同条款修改并重新确认）：圆孔严格大于 Φ50 mm（不含 Φ50）；方孔/矩形孔/长圆孔/边槽/切角采用零漏检保守口径（> 0 mm 即进优先查图）；异形/无基准边/无法直接判定口径的候选保守留待核。",
+  "project_name": "Example Industrial Steel Project",
+  "contract_ref": {
+    "contract_name": "Example Steel Structure Settlement Rule",
+    "clause_number": "DEMO-RULE-V1",
+    "clause_text": "示例口径：1）圆孔直径严格大于 50 mm（不含 50 mm）进入优先查图；2）非圆孔（方孔/矩形孔/长圆孔/边槽/切角等）采用零漏检保守策略，识别到有效尺寸/缺口面积 > 0 即进入优先查图，由人工在三栏工作台终审；3）异形内孔、文字线索、重叠弧与无基准边保守留在待核。",
+    "confirmed_by": "Demo Reviewer",
+    "confirmed_at": "2026-01-01",
+    "effective_revision": "V1"
+  },
+  "rounding_policy": {
+    "compare_before_rounding": true,
+    "display_decimals": 2,
+    "display_rule": "比较临界值前绝不四舍五入，仅在最终展示导出时保留 2 位小数"
+  },
+  "rules": [
+    {
+      "rule_id": "R-CIRCLE",
+      "opening_category": "圆孔/套管孔/螺栓孔",
+      "applies_to_component_types": [],
+      "dimension_metric": "diameter_mm",
+      "operator": ">",
+      "threshold": 50.0,
+      "unit": "mm",
+      "scope": "single",
+      "hole_vs_nominal_bolt_policy": "成孔尺寸与螺栓公称直径分开判定，不得按螺栓图层一律剔除",
+      "process_exceptions": [],
+      "priority": 10
+    },
+    {
+      "rule_id": "R-RECT-SLOT",
+      "opening_category": "方孔/矩形孔/长圆孔",
+      "applies_to_component_types": [],
+      "combination_logic": "ANY",
+      "conditions": [
+        {
+          "dimension_metric": "overall_length_mm",
+          "operator": ">",
+          "threshold": 0.0,
+          "unit": "mm"
+        },
+        {
+          "dimension_metric": "long_side_mm",
+          "operator": ">",
+          "threshold": 0.0,
+          "unit": "mm"
+        },
+        {
+          "dimension_metric": "net_area_mm2",
+          "operator": ">",
+          "threshold": 0.0,
+          "unit": "mm2"
+        }
+      ],
+      "slot_length_definition": "overall_length_mm",
+      "process_exceptions": [],
+      "priority": 20
+    },
+    {
+      "rule_id": "R-EDGE-NOTCH",
+      "opening_category": "边槽/切角/阶梯/过焊孔",
+      "applies_to_component_types": [],
+      "dimension_metric": "removed_area_mm2",
+      "operator": ">",
+      "threshold": 0.0,
+      "unit": "mm2",
+      "baseline_edge_rule": "以钢板原始最小外接矩形基准边还原切角/边槽面积；无可靠基准边时保守入待核",
+      "process_exceptions": [],
+      "priority": 30
+    },
+    {
+      "rule_id": "R-IRREGULAR",
+      "opening_category": "异形孔/管件开槽/相贯口",
+      "applies_to_component_types": [],
+      "dimension_metric": null,
+      "operator": null,
+      "threshold": null,
+      "unit": null,
+      "fallback_policy": "二维投影不能代表实际尺寸或未归类形状时保留候选并转「待核」",
+      "priority": 40
+    }
+  ],
+  "deduction_policy": {
+    "status": "UNCONFIGURED",
+    "weight_basis": null,
+    "existing_deduction_notes": null,
+    "exempt_clauses": []
+  }
+}

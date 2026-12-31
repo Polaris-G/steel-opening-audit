@@ -1,0 +1,46 @@
+{
+  "$schema_version": "1.0",
+  "template_name": "tekla_ac1015_v1",
+  "detailing_vendor": "Standard Tekla Structures AC1015 Export",
+  "calibrated_from": "Typical Tekla Structures 2D shop drawing AC1015 DWG exports",
+  "drawing_coordinate_mode": "modelspace_paper_sheet_scaled",
+  "notice": "严禁按图层单独排除开口；Bolt 层可能含大径套管孔/螺栓孔，Part 层含切角/槽口/板件开孔，OtherObjectType 含图签比例/版次/材料表/说明文字，均需按规则处理。",
+  "never_exclude_by_layer_alone": true,
+  "layer_roles": {
+    "outline": {
+      "exact_names": ["Part"],
+      "regex_patterns": ["(?i)^part$"],
+      "note": "板件与构件轮廓（LINE/ARC），内孔、切角、槽口与过焊孔主要在此层"
+    },
+    "bolt_or_hole": {
+      "exact_names": ["Bolt"],
+      "regex_patterns": ["(?i)^bolt$"],
+      "note": "圆孔/螺栓孔（CIRCLE + 十字中心线 LINE），严禁整层排除"
+    },
+    "hole_callout": {
+      "exact_names": ["BoltMark"],
+      "regex_patterns": ["(?i)^boltmark$"],
+      "note": "孔径标注主来源，支持 1Φ30、8Φ22、2-Φ60、4*D30(36x30) 等紧凑格式与长圆孔格式"
+    },
+    "part_mark": {
+      "exact_names": ["PartMark"],
+      "regex_patterns": ["(?i)^partmark$"],
+      "note": "零件号与截面规格标注"
+    },
+    "dimension": {
+      "exact_names": ["Z-DIMENSIONS"],
+      "regex_patterns": ["(?i)^z-dimensions$"],
+      "note": "导出时炸开为 LINE+TEXT+POINT，无原生 DIMENSION 实体，用于分视图比例校核"
+    },
+    "section_and_level": {
+      "exact_names": ["Section", "LevelText", "文本", "GraphicObject"],
+      "regex_patterns": ["(?i)^(section|leveltext|graphicobject|文本)$"],
+      "note": "剖面号（A-A 等）、标高、TYP. 等辅助说明；多剖面图可能存在异比例详图"
+    },
+    "titleblock_and_frame": {
+      "exact_names": ["DrawingSheet", "OtherObjectType"],
+      "regex_patterns": ["(?i)^(drawingsheet|otherobjecttype)$"],
+      "note": "DrawingSheet 为外图框；OtherObjectType 含图框/矢量装饰线段及关键文字（图号、主比例、版次、材料表、说明）"
+    }
+  }
+}

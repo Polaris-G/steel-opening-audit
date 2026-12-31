@@ -1,0 +1,10 @@
+{
+  "name": "libredwg-probe",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Isolated Node.js + LibreDWG WASM geometry/text extractor for AC1015/AutoCAD DWG drawings (GPL-3.0)",
+  "dependencies": {
+    "@mlightcad/libredwg-web": "^0.10.4"
+  }
+}

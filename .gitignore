@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.venv/
+venv/
+.pytest_cache/
+
+# Node / DWG WASM dependencies (installed locally via npm install)
+tools/libredwg_probe/node_modules/
+node_modules/
+
+# Packaging & release binaries (distributed via GitHub Releases, never committed to git)
+build/
+dist/
+release/
+packaging/_installer_utf8bom.iss
+
+# Runtime outputs, CAD IR caches, SQLite databases, and private project drawings
+outputs/
+data/raw/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

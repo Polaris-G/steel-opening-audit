@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>钢结构构件开口审查软件</title>
+<style>
+  :root {
+    --bg: #f1f5f9; --surface: #ffffff; --border: #cbd5e1; --fg: #0f172a; --muted: #475569;
+    --primary: #1e40af; --danger: #dc2626; --warn: #d97706; --ok: #15803d;
+    --prio-bg: #ffedd5; --warn-bg: #fef3c7; --ok-bg: #dcfce7; --unlk-bg: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif; color: var(--fg); background: var(--bg); height: 100vh; display: flex; flex-direction: column; overflow: hidden; font-size: 13px; }
+  header { background: #0f172a; color: #f8fafc; padding: 8px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 2px solid #334155; }
+  header h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; }
+  header select, header input, header button { font-size: 12px; padding: 4px 8px; border-radius: 4px; border: 1px solid #475569; }
+  header select { background: #1e293b; color: #f8fafc; max-width: 340px; }
+  .banner { padding: 4px 10px; border-radius: 4px; font-weight: 600; font-size: 12px; }
+  .banner.warn { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
+  .banner.ok { background: #14532d; color: #bbf7d0; border: 1px solid #22c55e; }
+  .spacer { flex: 1; }
+  .btn { cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--fg); padding: 5px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+  .btn:hover:not(:disabled) { background: #e2e8f0; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn.primary:hover:not(:disabled) { background: #1d4ed8; }
+  .btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .btn.warn { background: var(--warn); color: #fff; border-color: var(--warn); }
+  .btn.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+
+  main { flex: 1; display: grid; grid-template-columns: 310px 1fr 370px; gap: 8px; padding: 8px; min-height: 0; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .panel-hd { padding: 8px 10px; background: #f8fafc; border-bottom: 1px solid var(--border); font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .panel-bd { flex: 1; overflow-y: auto; padding: 8px; min-height: 0; }
+
+  /* Left column */
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; border-bottom: 1px solid var(--border); background: #f8fafc; }
+  .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 4px; padding: 5px 6px; text-align: center; }
+  .stat-card b { display: block; font-size: 15px; }
+  .stat-card span { font-size: 11px; color: var(--muted); }
+  .filter-bar { padding: 8px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+  .filter-bar input { width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pill { border: 1px solid var(--border); background: #fff; padding: 2px 7px; border-radius: 12px; font-size: 11px; cursor: pointer; }
+  .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .comp-item { padding: 8px 9px; border: 1px solid #e2e8f0; border-radius: 5px; margin-bottom: 6px; cursor: pointer; transition: background 0.1s; }
+  .comp-item:hover { background: #f8fafc; }
+  .comp-item.selected { border-color: var(--primary); background: #eff6ff; box-shadow: inset 3px 0 0 var(--primary); }
+  .comp-row1 { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .comp-no { font-weight: 700; font-size: 13px; }
+  .badge { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .badge.prio { background: var(--prio-bg); color: #9a3412; }
+  .badge.wait { background: var(--warn-bg); color: #92400e; }
+  .badge.none { background: var(--ok-bg); color: #166534; }
+  .badge.done1 { background: #fee2e2; color: #991b1b; }
+  .badge.done2 { background: #fef3c7; color: #92400e; }
+  .badge.done3 { background: #dcfce7; color: #166534; }
+  .comp-sub { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Center viewer */
+  .tabs { display: flex; gap: 4px; overflow-x: auto; padding: 6px 8px; background: #f8fafc; border-bottom: 1px solid var(--border); }
+  .tab-btn { border: 1px solid var(--border); background: #fff; padding: 4px 9px; border-radius: 4px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .tab-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .viewer-toolbar { display: flex; align-items: center; gap: 5px; padding: 5px 8px; border-bottom: 1px solid var(--border); background: #fff; flex-wrap: nowrap; overflow-x: auto; }
+  .viewer-toolbar .btn { padding: 4px 7px; font-size: 11px; white-space: nowrap; }
+  .svg-stage { flex: 1; background: #e2e8f0; position: relative; overflow: hidden; cursor: grab; user-select: none; display: flex; align-items: center; justify-content: center; }
+  .svg-stage.dragging { cursor: grabbing; }
+  .svg-stage svg { width: 100%; height: 100%; background: #fff; display: block; }
+  .svg-stage.hide-boxes .ev-box, .svg-stage.hide-boxes .ev-label { display: none; }
+  .svg-stage.has-active .ev-box { opacity: 0.22; }
+  .svg-stage.has-active .ev-label { display: none; }
+  .svg-stage.has-active .ev-box.ev-selected { opacity: 1; stroke: #dc2626; stroke-width: 2.8; stroke-dasharray: none; fill: rgba(220,38,38,0.14); }
+  .svg-stage.has-active .ev-label.ev-selected { display: block; }
+  .svg-stage.box-mode { cursor: crosshair; }
+  .manual-box-bar { display: none; padding: 6px 8px; background: #faf5ff; border-bottom: 1px solid #c4b5fd; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+  .manual-box-bar.show { display: flex; }
+  .manual-box-bar input, .manual-box-bar select { padding: 3px 6px; border: 1px solid #a78bfa; border-radius: 4px; font-size: 12px; }
+  .sub-tabs { display: flex; gap: 4px; margin: 8px 0 6px; }
+  .sub-tab { flex: 1; border: 1px solid var(--border); background: #f8fafc; padding: 5px 6px; border-radius: 4px; font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; }
+  .sub-tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .op-card { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; margin-bottom: 8px; background: #fff; }
+  .op-card.active { border-color: #dc2626; box-shadow: 0 0 0 1px #dc2626; }
+  .op-card.conflict { border-color: #d97706; background: #fffbeb; }
+  .conflict-strip { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 4px 6px; border-radius: 4px; font-size: 11px; margin: 5px 0; }
+  .chk-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin: 6px 0; font-size: 11px; }
+  .chk-grid label { display: flex; align-items: center; gap: 4px; cursor: pointer; background: #f8fafc; padding: 3px 5px; border-radius: 3px; border: 1px solid #e2e8f0; }
+  .op-inputs { display: grid; grid-template-columns: 1fr 70px; gap: 5px; margin: 5px 0; }
+  .op-inputs input { width: 100%; padding: 3px 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 11px; }
+  .op-btns { display: flex; gap: 5px; margin-top: 5px; }
+  .kbd-hint { padding: 5px 10px; font-size: 11px; color: var(--muted); background: #f8fafc; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  kbd { background: #e2e8f0; border: 1px solid #94a3b8; border-radius: 3px; padding: 0 4px; font-family: monospace; font-size: 11px; }
+
+  /* Right column */
+  .sec-title { font-size: 12px; font-weight: 700; color: #334155; margin: 10px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #e2e8f0; }
+  .sec-title:first-child { margin-top: 0; }
+  .alert-box { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; padding: 7px 9px; border-radius: 5px; font-size: 12px; margin-bottom: 8px; line-height: 1.45; }
+  .info-box { background: #f8fafc; border: 1px solid var(--border); padding: 7px 9px; border-radius: 5px; font-size: 12px; line-height: 1.5; }
+  .ev-card { border: 1px solid #e2e8f0; border-radius: 5px; padding: 7px 8px; margin-bottom: 6px; cursor: pointer; background: #fff; }
+  .ev-card:hover { border-color: var(--primary); }
+  .ev-card.active { border-color: var(--danger); background: #fef2f2; }
+  .ev-card .meta-line { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .review-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 6px; padding: 8px; margin-top: 6px; }
+  .review-box input, .review-box textarea, .review-box select { width: 100%; margin-top: 4px; margin-bottom: 6px; padding: 5px 7px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; font-family: inherit; }
+  .act-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .hist-item { font-size: 11px; padding: 5px 6px; border-left: 3px solid #94a3b8; background: #f8fafc; margin-bottom: 5px; }
+  .toast { position: fixed; bottom: 14px; right: 16px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); display: none; z-index: 120; max-width: 480px; }
+  .modal-mask { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none; align-items: center; justify-content: center; z-index: 100; }
+  .modal-mask.show { display: flex; }
+  .modal { background: #fff; border: 1px solid var(--border); border-radius: 8px; width: 580px; max-width: 94vw; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 12px 36px rgba(0,0,0,0.25); overflow: hidden; }
+  .modal-hd { padding: 10px 14px; background: #0f172a; color: #f8fafc; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .modal-bd { padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .modal-ft { padding: 10px 14px; background: #f8fafc; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+  .field-row { display: flex; flex-direction: column; gap: 4px; }
+  .field-row label { font-weight: 600; font-size: 12px; color: #334155; }
+  .field-row input, .field-row select, .field-row textarea { padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; font-family: inherit; }
+  .inline-row { display: flex; gap: 6px; align-items: center; }
+  .progress-wrap { background: #e2e8f0; border-radius: 6px; height: 14px; overflow: hidden; }
+  .progress-bar { height: 100%; background: var(--primary); width: 0%; transition: width 0.25s; }
+  .job-banner { display: none; background: #eff6ff; border-bottom: 1px solid #93c5fd; padding: 6px 14px; align-items: center; gap: 10px; font-size: 12px; color: #1e3a8a; }
+  .job-banner.show { display: flex; }
+</style>
+</head>
+<body>
+<header>
+  <h1>钢结构开口审查软件</h1>
+  <button class="btn ok" id="openScanModalBtn">+ 新建扫描</button>
+  <button class="btn warn" id="openRuleModalBtn">规则与重判</button>
+  <select id="batchSelect" title="选择已扫描批次"></select>
+  <span id="ruleBanner" class="banner warn">加载中...</span>
+  <div class="spacer"></div>
+  <label style="font-size:12px;">审核人：<input id="reviewerInput" value="结算员" style="width:76px;background:#1e293b;color:#fff;" /></label>
+  <button class="btn" id="openDataDirBtn" style="background:#1e293b;color:#e2e8f0;border-color:#475569;" title="打开用户数据目录（与安装目录分离，升级不丢历史数据）">数据目录</button>
+  <button class="btn primary" id="exportBtn">导出复核底稿(Excel)</button>
+</header>
+
+<div class="job-banner" id="jobBanner">
+  <b id="jobStageLbl">后台任务进行中</b>
+  <div class="progress-wrap" style="width:200px;"><div class="progress-bar" id="jobProgressBar"></div></div>
+  <span id="jobMsgLbl" style="flex:1;"></span>
+</div>
+
+<main>
+  <!-- Left: Component Finder -->
+  <section class="panel">
+    <div class="panel-hd">
+      <span>找图清单</span>
+      <span id="listCount" style="font-size:11px;color:#475569;">0</span>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><b id="stReviewed">0</b><span>已复核</span></div>
+      <div class="stat-card"><b id="stRemain">0</b><span>剩余待审</span></div>
+      <div class="stat-card"><b id="stIssues">0</b><span>异常/待核</span></div>
+    </div>
+    <div class="filter-bar">
+      <input id="searchInput" placeholder="搜构件号 / 楼号 / 理由..." />
+      <div class="pills" id="groupPills">
+        <button class="pill active" data-grp="ALL">全部</button>
+        <button class="pill" data-grp="优先查图">优先查图</button>
+        <button class="pill" data-grp="待核">待核</button>
+        <button class="pill" data-grp="暂未发现">暂未发现</button>
+        <button class="pill" data-grp="待关联">待关联</button>
+      </div>
+    </div>
+    <div class="panel-bd" id="componentList"></div>
+  </section>
+
+  <!-- Middle: Interactive SVG Drawing Viewer -->
+  <section class="panel">
+    <div class="tabs" id="drawingTabs"></div>
+    <div class="viewer-toolbar">
+      <button class="btn" id="zoomInBtn">放大 +</button>
+      <button class="btn" id="zoomOutBtn">缩小 -</button>
+      <button class="btn" id="fitBtn">适应全图</button>
+      <button class="btn" id="focusEvBtn">局部放大(空格)</button>
+      <button class="btn" id="toggleBoxesBtn">隐藏/显示红框</button>
+      <button class="btn" id="boxModeBtn" title="在图纸上按住左键拖拽画红框补录开口">框选补录(B)</button>
+      <div class="spacer"></div>
+      <span id="drawingStatus" style="font-size:11px;color:#475569;"></span>
+      <button class="btn primary" id="openCadBtn">用本机 CAD 打开原图</button>
+    </div>
+    <div class="manual-box-bar" id="manualBoxBar">
+      <b style="color:#6d28d9;">手工框选补录：</b>
+      <span id="boxCoordsLbl" style="color:#475569;">请在图纸上按住左键拖拽框选开口区域...</span>
+      <select id="boxShape">
+        <option value="圆孔/螺栓孔">圆孔/螺栓孔</option>
+        <option value="方孔/矩形孔">方孔/矩形孔</option>
+        <option value="长圆孔">长圆孔</option>
+        <option value="边角切角">边角切角</option>
+        <option value="边槽/缺口">边槽/缺口</option>
+        <option value="异形孔/管件开槽">异形孔/管件开槽</option>
+      </select>
+      <input id="boxDim" type="number" step="0.1" placeholder="尺寸mm(测不准留空)" style="width:128px;" />
+      <input id="boxCnt" type="number" min="1" value="1" title="数量" style="width:48px;" />
+      <input id="boxNote" placeholder="备注/作用板件" style="width:140px;" />
+      <button class="btn primary" id="saveBoxBtn" disabled>保存框选开口</button>
+      <button class="btn" id="cancelBoxBtn">退出框选</button>
+    </div>
+    <div class="svg-stage" id="svgStage">
+      <div style="color:#475569;">请在左侧选择一个构件查看图纸与红框证据</div>
+    </div>
+    <div class="kbd-hint">
+      <span>快捷键：<kbd>↑</kbd><kbd>↓</kbd> 换构件 · <kbd>空格</kbd> 局部放大/全图 · <kbd>1</kbd> 确认有超限开口 · <kbd>2</kbd> 保留待核 · <kbd>3</kbd> 已核未见超限</span>
+      <span>提示：滚轮缩放、左键拖拽平移；原图严格只读</span>
+    </div>
+  </section>
+
+  <!-- Right: Review Decision & Evidence -->
+  <section class="panel">
+    <div class="panel-hd">
+      <span id="rightTitle">判定与证据</span>
+      <span id="currentConclusionBadge"></span>
+    </div>
+    <div class="panel-bd" id="rightBody">
+      <div style="color:#64748b;">请选择左侧构件开始复核。</div>
+    </div>
+  </section>
+</main>
+
+<!-- Modal 1: New Scan Task -->
+<div class="modal-mask" id="scanModal">
+  <div class="modal">
+    <div class="modal-hd">
+      <span>新建项目 / 批次扫描（原始图纸严格只读）</span>
+      <button class="btn" id="closeScanModalBtn" style="padding:2px 8px;">✕</button>
+    </div>
+    <div class="modal-bd">
+      <div class="field-row">
+        <label>原始图纸与 Excel 清单所在文件夹（只读，绝不改动原文件）：</label>
+        <div class="inline-row">
+          <input id="scanInputDir" style="flex:1;" placeholder="点击右侧「浏览文件夹...」或粘贴目录路径" />
+          <button class="btn primary" id="browseScanDirBtn">浏览文件夹...</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <label>项目 / 批次显示名称：</label>
+        <input id="scanProjectName" placeholder="选择目录后自动填充，可自定义修改" />
+      </div>
+      <div class="inline-row" style="gap:12px;">
+        <div class="field-row" style="flex:1;">
+          <label>扫描模式：</label>
+          <select id="scanMode">
+            <option value="single">单批次文件夹（含 DWG/DXF 与 Excel）</option>
+            <option value="multi">多批次总目录（自动跳过「取消加工/甲方制作」目录）</option>
+          </select>
+        </div>
+        <div class="field-row" style="flex:1;">
+          <label>合同规则：</label>
+          <select id="scanRuleSelect"></select>
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+        <input type="checkbox" id="scanRenderSvg" checked /> 同时预先生成红框 SVG 证据目录（便于离线 Excel 直接点开查看）
+      </label>
+      <div style="font-size:11px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;padding:6px 8px;border-radius:4px;">
+        提示：扫描结果与 SQLite 审核库保存在独立用户数据目录中（<span id="scanDataDirHint"></span>），软件升级覆盖安装时不会丢失任何历史数据；相同图纸自动复用 SHA-256 缓存。
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn" id="cancelScanModalBtn">取消</button>
+      <button class="btn ok" id="startScanBtn">开始扫描</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 2: Visual Rule Editor & One-Click Rejudge -->
+<div class="modal-mask" id="ruleModal">
+  <div class="modal">
+    <div class="modal-hd">
+      <span>合同口径规则配置 &amp; 一键重判（不重扫图纸）</span>
+      <button class="btn" id="closeRuleModalBtn" style="padding:2px 8px;">✕</button>
+    </div>
+    <div class="modal-bd">
+      <div class="field-row">
+        <label>加载已有规则文件：</label>
+        <select id="ruleFileSelect"></select>
+      </div>
+      <div class="inline-row" style="gap:10px;">
+        <div class="field-row" style="flex:1;">
+          <label>保存为规则名称：</label>
+          <input id="ruleSaveName" value="项目合同规则_V1" />
+        </div>
+        <div class="field-row" style="width:140px;">
+          <label>规则状态：</label>
+          <select id="ruleStatusSel">
+            <option value="CONFIRMED">CONFIRMED（已确认）</option>
+            <option value="UNCONFIGURED">UNCONFIGURED（口径待核）</option>
+          </select>
+        </div>
+      </div>
+      <div class="inline-row" style="gap:10px;">
+        <div class="field-row" style="flex:1;">
+          <label>条款编号：</label>
+          <input id="ruleClauseNo" placeholder="例如：USER-RULE-V1 或 合同第4.2条" />
+        </div>
+        <div class="field-row" style="flex:1;">
+          <label>确认人：</label>
+          <input id="ruleConfirmedBy" value="用户确认" />
+        </div>
+      </div>
+      <div class="field-row">
+        <label>合同原文 / 口径说明：</label>
+        <textarea id="ruleClauseText" rows="2" placeholder="记录合同原文或口径依据..."></textarea>
+      </div>
+      <div style="border:1px solid #cbd5e1;border-radius:6px;padding:8px;background:#f8fafc;display:flex;flex-direction:column;gap:8px;">
+        <div style="font-weight:700;font-size:12px;">1. 圆孔 / 螺栓孔 / 套管孔（直径判定）</div>
+        <div class="inline-row">
+          <span>圆孔直径</span>
+          <select id="ruleCircleOp" style="width:84px;">
+            <option value=">">&gt;（严格大于）</option>
+            <option value=">=">&gt;=（及以上）</option>
+          </select>
+          <input id="ruleCircleThr" type="number" step="0.1" value="50" style="width:90px;" />
+          <span>mm 进入「优先查图」</span>
+        </div>
+        <div style="font-weight:700;font-size:12px;">2. 其他形状开口（方孔、矩形孔、长圆孔、边槽、切角）</div>
+        <select id="ruleNonCircleMode">
+          <option value="planA">方案 A（零漏检最保守）：只要检出任何非圆形状开口（&gt; 0）全部进入「优先查图」</option>
+          <option value="custom">自定义门槛：按长边 / 面积门槛筛选（异形孔与测不准项仍保底入待核）</option>
+        </select>
+        <div id="customNonCircleBox" style="display:none;gap:8px;flex-direction:column;">
+          <div class="inline-row">
+            <span>矩形/长圆孔：长边 &gt;</span>
+            <input id="ruleRectLen" type="number" step="0.1" value="50" style="width:70px;" />
+            <span>mm 或 面积 &gt;</span>
+            <input id="ruleRectArea" type="number" step="0.1" value="1963.5" style="width:85px;" />
+            <span>mm²</span>
+          </div>
+          <div class="inline-row">
+            <span>边槽/切角：缺失面积 &gt;</span>
+            <input id="ruleNotchArea" type="number" step="0.1" value="1963.5" style="width:85px;" />
+            <span>mm²</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn" id="cancelRuleModalBtn">关闭</button>
+      <button class="btn primary" id="saveRuleBtn">仅保存规则文件</button>
+      <button class="btn ok" id="saveAndRejudgeBtn">保存并对当前批次一键重判</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const state = {
+  batches: [],
+  batchKey: null,
+  overview: null,
+  filterGroup: "ALL",
+  searchText: "",
+  filteredComponents: [],
+  selectedComponentNo: null,
+  detail: null,
+  activeDrawingRel: null,
+  activeEvidenceId: null,
+  rightTab: "openings",
+  zoomedToEvidence: false,
+  origViewBox: null,
+  curViewBox: null,
+  dragging: false,
+  dragStart: null,
+  boxMode: false,
+  drawingBox: false,
+  boxStartSvg: null,
+  pendingCadBBox: null,
+  rules: [],
+  appInfo: null,
+  activeJobId: null,
+};
+
+function toast(msg, ms = 3200) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = "none"; }, ms);
+}
+
+async function apiGet(url) {
+  const r = await fetch(url);
+  if (!r.ok) {
+    let err = r.statusText;
+    try { err = (await r.json()).error || err; } catch {}
+    throw new Error(err);
+  }
+  return r;
+}
+
+async function apiPost(url, payload) {
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+function groupBadge(grp) {
+  const cls = grp === "优先查图" ? "prio" : grp === "待核" ? "wait" : "none";
+  return `<span class="badge ${cls}">${esc(grp)}</span>`;
+}
+
+function conclusionBadge(mc) {
+  if (!mc) return "";
+  const cls = mc === "确认有超限开口" ? "done1" : mc === "保留待核" ? "done2" : "done3";
+  return `<span class="badge ${cls}">人工:${esc(mc)}</span>`;
+}
+
+async function loadAppInfoAndRules() {
+  try {
+    state.appInfo = await (await apiGet("/api/app-info")).json();
+    const hint = document.getElementById("scanDataDirHint");
+    if (hint && state.appInfo) hint.textContent = state.appInfo.data_dir;
+  } catch {}
+  try {
+    const rData = await (await apiGet("/api/rules")).json();
+    state.rules = rData.rules || [];
+    const scanSel = document.getElementById("scanRuleSelect");
+    const ruleSel = document.getElementById("ruleFileSelect");
+    if (scanSel) {
+      scanSel.innerHTML = '<option value="">不套用规则（口径待核模式）</option>' +
+        state.rules.map(r => `<option value="${esc(r.path)}" ${r.status === "CONFIRMED" ? "selected" : ""}>[${esc(r.status)}] ${esc(r.name)}</option>`).join("");
+    }
+    if (ruleSel) {
+      ruleSel.innerHTML = state.rules.map((r, i) => `<option value="${i}">[${esc(r.status)}] ${esc(r.name)}</option>`).join("");
+      if (state.rules.length > 0) fillRuleForm(state.rules[0]);
+    }
+  } catch {}
+}
+
+function fillRuleForm(ruleItem) {
+  if (!ruleItem || !ruleItem.config) return;
+  const cfg = ruleItem.config;
+  const ref = cfg.contract_ref || {};
+  document.getElementById("ruleSaveName").value = ruleItem.name.includes("待填") || ruleItem.name.includes("template")
+    ? "项目合同规则_已确认" : ruleItem.name;
+  document.getElementById("ruleStatusSel").value = cfg.status === "CONFIRMED" ? "CONFIRMED" : "UNCONFIGURED";
+  document.getElementById("ruleClauseNo").value = ref.clause_number || "USER-RULE-V1";
+  document.getElementById("ruleConfirmedBy").value = ref.confirmed_by || "用户确认";
+  document.getElementById("ruleClauseText").value = ref.clause_text || "";
+
+  const rules = cfg.rules || [];
+  const rc = rules.find(r => r.rule_id === "R-CIRCLE") || {};
+  document.getElementById("ruleCircleOp").value = rc.operator === ">=" ? ">=" : ">";
+  document.getElementById("ruleCircleThr").value = rc.threshold ?? "";
+
+  const rr = rules.find(r => r.rule_id === "R-RECT-SLOT") || {};
+  const rn = rules.find(r => r.rule_id === "R-EDGE-NOTCH") || {};
+  const firstRectThr = (rr.conditions && rr.conditions[0]) ? rr.conditions[0].threshold : null;
+  const isPlanA = (firstRectThr === 0 || firstRectThr === 0.0) && (rn.threshold === 0 || rn.threshold === 0.0);
+  document.getElementById("ruleNonCircleMode").value = isPlanA ? "planA" : "custom";
+  document.getElementById("customNonCircleBox").style.display = isPlanA ? "none" : "flex";
+  if (!isPlanA) {
+    if (firstRectThr != null) document.getElementById("ruleRectLen").value = firstRectThr;
+    if (rr.conditions && rr.conditions[1] && rr.conditions[1].threshold != null) document.getElementById("ruleRectArea").value = rr.conditions[1].threshold;
+    if (rn.threshold != null) document.getElementById("ruleNotchArea").value = rn.threshold;
+  }
+}
+
+function buildRuleConfigFromForm() {
+  const status = document.getElementById("ruleStatusSel").value;
+  const clauseNo = document.getElementById("ruleClauseNo").value.trim() || "USER-RULE-V1";
+  const confirmedBy = document.getElementById("ruleConfirmedBy").value.trim() || "用户确认";
+  const clauseText = document.getElementById("ruleClauseText").value.trim();
+  const cOp = document.getElementById("ruleCircleOp").value;
+  const cThrRaw = document.getElementById("ruleCircleThr").value;
+  const cThr = cThrRaw === "" ? null : Number(cThrRaw);
+  const mode = document.getElementById("ruleNonCircleMode").value;
+
+  const rectLen = mode === "planA" ? 0.0 : Number(document.getElementById("ruleRectLen").value || 0);
+  const rectArea = mode === "planA" ? 0.0 : Number(document.getElementById("ruleRectArea").value || 0);
+  const notchArea = mode === "planA" ? 0.0 : Number(document.getElementById("ruleNotchArea").value || 0);
+
+  return {
+    $schema_version: "1.0",
+    status,
+    project_name: state.overview?.meta?.project_name || "钢结构审图项目",
+    contract_ref: {
+      clause_number: clauseNo,
+      clause_text: clauseText || `圆孔直径 ${cOp} ${cThr ?? "?"} mm；非圆开口模式：${mode === "planA" ? "方案A全检" : "自定义门槛"}`,
+      confirmed_by: confirmedBy,
+      confirmed_at: new Date().toISOString().slice(0, 10),
+    },
+    rounding_policy: { compare_before_rounding: true, display_decimals: 2 },
+    rules: [
+      { rule_id: "R-CIRCLE", opening_category: "圆孔/套管孔/螺栓孔", dimension_metric: "diameter_mm", operator: status === "CONFIRMED" ? cOp : null, threshold: status === "CONFIRMED" ? cThr : null, unit: "mm", scope: "single" },
+      {
+        rule_id: "R-RECT-SLOT",
+        opening_category: "方孔/矩形孔/长圆孔",
+        combination_logic: status === "CONFIRMED" ? "ANY" : null,
+        conditions: status === "CONFIRMED" ? [
+          { dimension_metric: "long_side_mm", operator: ">", threshold: rectLen },
+          { dimension_metric: "net_area_mm2", operator: ">", threshold: rectArea },
+        ] : [],
+      },
+      { rule_id: "R-EDGE-NOTCH", opening_category: "边槽/切角/阶梯/过焊孔", dimension_metric: "removed_area_mm2", operator: status === "CONFIRMED" ? ">" : null, threshold: status === "CONFIRMED" ? notchArea : null, unit: "mm2", scope: "single" },
+      { rule_id: "R-IRREGULAR", opening_category: "异形孔/管件开槽/相贯口", dimension_metric: "net_area_mm2", operator: status === "CONFIRMED" ? ">" : null, threshold: status === "CONFIRMED" ? 0.0 : null, unit: "mm2", scope: "single" },
+    ],
+  };
+}
+
+async function pollJob(jobId) {
+  state.activeJobId = jobId;
+  const banner = document.getElementById("jobBanner");
+  const bar = document.getElementById("jobProgressBar");
+  const stageLbl = document.getElementById("jobStageLbl");
+  const msgLbl = document.getElementById("jobMsgLbl");
+  banner.classList.add("show");
+
+  while (state.activeJobId === jobId) {
+    try {
+      const job = await (await apiGet(`/api/jobs/status?id=${encodeURIComponent(jobId)}`)).json();
+      stageLbl.textContent = `[${job.stage}] ${job.percent}%`;
+      bar.style.width = `${job.percent}%`;
+      msgLbl.textContent = job.message || "";
+      if (job.status === "COMPLETED") {
+        toast(job.message || "后台任务已完成", 5000);
+        setTimeout(() => banner.classList.remove("show"), 3500);
+        await refreshBatches(job.result_batch_key);
+        return;
+      }
+      if (job.status === "FAILED") {
+        toast(`任务失败：${job.error}`, 7000);
+        stageLbl.textContent = "[失败]";
+        return;
+      }
+    } catch (err) {
+      toast(`轮询任务失败：${err.message}`);
+      return;
+    }
+    await new Promise(r => setTimeout(r, 600));
+  }
+}
+
+async function refreshBatches(selectBatchKey = null) {
+  const data = await (await apiGet("/api/batches")).json();
+  state.batches = data.batches || [];
+  const sel = document.getElementById("batchSelect");
+  sel.innerHTML = "";
+  if (state.batches.length === 0) {
+    sel.innerHTML = '<option value="">尚未扫描批次（请点左上角“+ 新建扫描”）</option>';
+    document.getElementById("ruleBanner").textContent = "等待导入扫描";
+    return;
+  }
+  for (const b of state.batches) {
+    const opt = document.createElement("option");
+    opt.value = b.batch_key;
+    opt.textContent = `${b.project_name} [${b.batch_key}] (${b.reviewed_count}/${b.component_total})`;
+    sel.appendChild(opt);
+  }
+  sel.onchange = () => loadBatch(sel.value);
+  const target = (selectBatchKey && state.batches.find(b => b.batch_key === selectBatchKey))
+    ? selectBatchKey
+    : state.batches[0].batch_key;
+  sel.value = target;
+  await loadBatch(target);
+}
+
+async function init() {
+  await loadAppInfoAndRules();
+  await refreshBatches();
+}
+
+async function loadBatch(batchKey) {
+  state.batchKey = batchKey;
+  const ov = await (await apiGet(`/api/overview?batch=${encodeURIComponent(batchKey)}`)).json();
+  state.overview = ov;
+
+  const banner = document.getElementById("ruleBanner");
+  if (!ov.meta.rule_confirmed) {
+    banner.className = "banner warn";
+    banner.textContent = "仅查找线索，临界值未确认（口径待核）";
+  } else {
+    banner.className = "banner ok";
+    banner.textContent = `规则已确认：${ov.meta.rule_version || "CONFIRMED"}`;
+  }
+  document.getElementById("stReviewed").textContent = ov.stats.reviewed_count ?? 0;
+  document.getElementById("stRemain").textContent = ov.stats.remaining_count ?? 0;
+  document.getElementById("stIssues").textContent = ov.stats.issue_total ?? 0;
+
+  renderComponentList();
+  if (state.filteredComponents.length > 0) {
+    const keep = state.filteredComponents.find(c => c.component_no === state.selectedComponentNo);
+    await selectComponent((keep || state.filteredComponents[0]).component_no);
+  }
+}
+
+function renderComponentList() {
+  const ov = state.overview;
+  if (!ov) return;
+  const box = document.getElementById("componentList");
+  const q = state.searchText.trim().toLowerCase();
+
+  if (state.filterGroup === "待关联") {
+    const unlinked = ov.unlinked_cads || [];
+    document.getElementById("listCount").textContent = `${unlinked.length} 项待关联`;
+    if (unlinked.length === 0) {
+      box.innerHTML = '<div style="color:#64748b;padding:8px;">当前批次无孤立待关联图纸。</div>';
+      return;
+    }
+    box.innerHTML = unlinked.map(u => `
+      <div class="comp-item">
+        <div class="comp-row1"><span class="comp-no">${esc(u.drawing_no || u.rel_path)}</span><span class="badge" style="background:#e2e8f0;">待关联</span></div>
+        <div class="comp-sub">${esc(u.rel_path)}</div>
+      </div>`).join("");
+    return;
+  }
+
+  state.filteredComponents = (ov.components || []).filter(c => {
+    if (state.filterGroup !== "ALL" && c.system_group !== state.filterGroup) return false;
+    if (q) {
+      const hay = `${c.component_no} ${c.building_no || ""} ${c.reason || ""} ${c.top_evidence_summary || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById("listCount").textContent = `${state.filteredComponents.length} / ${(ov.components || []).length}`;
+  box.innerHTML = state.filteredComponents.map(c => {
+    const sel = c.component_no === state.selectedComponentNo ? "selected" : "";
+    return `
+      <div class="comp-item ${sel}" data-comp="${esc(c.component_no)}">
+        <div class="comp-row1">
+          <span class="comp-no">${esc(c.component_no)}</span>
+          <span>${groupBadge(c.system_group)} ${conclusionBadge(c.manual_conclusion)}</span>
+        </div>
+        <div class="comp-sub">线索:${c.evidence_count} · ${esc(c.building_no || "-")} · ${esc(c.reason || "")}</div>
+      </div>`;
+  }).join("");
+
+  box.querySelectorAll(".comp-item[data-comp]").forEach(el => {
+    el.onclick = () => selectComponent(el.dataset.comp);
+  });
+}
+
+async function selectComponent(compNo) {
+  state.selectedComponentNo = compNo;
+  state.activeEvidenceId = null;
+  state.zoomedToEvidence = false;
+  renderComponentList();
+
+  const detail = await (await apiGet(`/api/component?batch=${encodeURIComponent(state.batchKey)}&component_no=${encodeURIComponent(compNo)}`)).json();
+  state.detail = detail;
+
+  renderDrawingTabs();
+  renderRightPanel();
+
+  if (detail.drawings.length > 0) {
+    // Prefer first drawing with evidences, else component drawing
+    const best = detail.drawings.find(d => d.evidence_count > 0) || detail.drawings[0];
+    await loadDrawingSvg(best.rel_path);
+  } else {
+    state.activeDrawingRel = null;
+    document.getElementById("svgStage").innerHTML = '<div style="color:#991b1b;font-weight:600;">该构件缺少可用图纸（请核对缺图异常）</div>';
+  }
+}
+
+function renderDrawingTabs() {
+  const tabs = document.getElementById("drawingTabs");
+  const drawings = state.detail?.drawings || [];
+  if (drawings.length === 0) {
+    tabs.innerHTML = '<span style="font-size:12px;color:#991b1b;">无关联图纸</span>';
+    return;
+  }
+  tabs.innerHTML = drawings.map(d => {
+    const active = d.rel_path === state.activeDrawingRel ? "active" : "";
+    return `<button class="tab-btn ${active}" data-rel="${esc(d.rel_path)}">${esc(d.label)} (${d.evidence_count})</button>`;
+  }).join("");
+  tabs.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.onclick = () => loadDrawingSvg(btn.dataset.rel);
+  });
+}
+
+async function loadDrawingSvg(relPath) {
+  state.activeDrawingRel = relPath;
+  state.zoomedToEvidence = false;
+  renderDrawingTabs();
+  const dObj = (state.detail?.drawings || []).find(d => d.rel_path === relPath);
+  document.getElementById("drawingStatus").textContent = dObj ? `${dObj.parse_status} | ${dObj.effective_basis}` : "";
+
+  const stage = document.getElementById("svgStage");
+  stage.innerHTML = '<div style="color:#475569;">渲染图纸叠加层...</div>';
+  const svgText = await (await apiGet(`/api/svg?batch=${encodeURIComponent(state.batchKey)}&rel_path=${encodeURIComponent(relPath)}`)).text();
+  stage.innerHTML = svgText;
+  const svg = stage.querySelector("svg");
+  if (svg) {
+    const vb = (svg.getAttribute("viewBox") || "0 0 800 500").trim().split(/\s+/).map(Number);
+    state.origViewBox = [...vb];
+    state.curViewBox = [...vb];
+  }
+}
+
+function applyViewBox(vb) {
+  const svg = document.querySelector("#svgStage svg");
+  if (!svg || !vb) return;
+  state.curViewBox = vb;
+  svg.setAttribute("viewBox", vb.map(v => Number(v).toFixed(2)).join(" "));
+}
+
+function zoomSvg(factor) {
+  if (!state.curViewBox) return;
+  const [x, y, w, h] = state.curViewBox;
+  const nw = w * factor, nh = h * factor;
+  const nx = x + (w - nw) / 2, ny = y + (h - nh) / 2;
+  applyViewBox([nx, ny, nw, nh]);
+}
+
+function highlightActiveBox(evId) {
+  const stageEl = document.getElementById("svgStage");
+  const svg = stageEl?.querySelector("svg");
+  if (!svg) return;
+  svg.querySelectorAll(".ev-selected").forEach(el => el.classList.remove("ev-selected"));
+  if (!evId) {
+    stageEl.classList.remove("has-active");
+    return;
+  }
+  const rect = svg.querySelector(`rect.ev-box[data-ev-id="${CSS.escape(evId)}"]`);
+  const lbl = svg.querySelector(`text.ev-label[data-ev-id="${CSS.escape(evId)}"]`);
+  if (rect) {
+    stageEl.classList.add("has-active");
+    rect.classList.add("ev-selected");
+    if (lbl) lbl.classList.add("ev-selected");
+  } else {
+    stageEl.classList.remove("has-active");
+  }
+}
+
+function fitSvg() {
+  if (!state.origViewBox) return;
+  state.zoomedToEvidence = false;
+  highlightActiveBox(null);
+  applyViewBox([...state.origViewBox]);
+}
+
+function focusActiveEvidence() {
+  const svg = document.querySelector("#svgStage svg");
+  if (!svg || !state.origViewBox) return;
+  if (state.zoomedToEvidence) {
+    fitSvg();
+    return;
+  }
+  let rect = null;
+  if (state.activeEvidenceId) {
+    rect = svg.querySelector(`rect.ev-box[data-ev-id="${CSS.escape(state.activeEvidenceId)}"]`);
+  }
+  if (!rect) rect = svg.querySelector("rect.ev-box");
+  if (!rect) {
+    toast("当前图纸无可定位红框");
+    return;
+  }
+  highlightActiveBox(rect.dataset.evId);
+  const rx = Number(rect.dataset.rx), ry = Number(rect.dataset.ry), rw = Number(rect.dataset.rw), rh = Number(rect.dataset.rh);
+  const pad = Math.max(rw, rh, state.origViewBox[2] * 0.06) * 1.4;
+  state.zoomedToEvidence = true;
+  applyViewBox([rx - pad, ry - pad, rw + pad * 2, rh + pad * 2]);
+}
+
+function renderRightPanel() {
+  const d = state.detail;
+  if (!d) return;
+  const c = d.component;
+  document.getElementById("rightTitle").textContent = `构件 ${c.component_no}（版次:${c.revision || "-"}）`;
+  document.getElementById("currentConclusionBadge").innerHTML = conclusionBadge(c.manual_conclusion);
+
+  const unresolvedHtml = (c.unresolved_items && c.unresolved_items.length)
+    ? `<div class="alert-box"><b>未结事项 / 缺项提示：</b><br/>${c.unresolved_items.map(esc).join("<br/>")}<br/><small>提示：方案规定缺项未解决时禁止直接选 3（已核未见超限）。</small></div>`
+    : "";
+
+  const evsHtml = (d.evidences || []).length === 0
+    ? '<div style="color:#64748b;font-size:12px;">当前未采集到图面线索。</div>'
+    : d.evidences.map(ev => {
+        const act = ev.evidence_id === state.activeEvidenceId ? "active" : "";
+        return `
+          <div class="ev-card ${act}" data-evid="${esc(ev.evidence_id)}" data-rel="${esc(ev.source_rel_path || "")}">
+            <div><b>${esc(ev.evidence_id)}</b> · ${esc(ev.shape_type)} <span class="badge wait">${esc(ev.rule_match_status)}</span></div>
+            <div style="margin-top:2px;">${esc(ev.dim_summary || ev.raw_text || "")}</div>
+            <div class="meta-line">来源:${esc(ev.part_no || "构件图")} | 通道:${esc(ev.source_channel)} | 依据:${esc(ev.dim_source)} | 比例:${esc(ev.scale_label)}</div>
+            <div class="meta-line">判定:${esc(ev.rule_reason)}</div>
+          </div>`;
+      }).join("");
+
+  const histHtml = (d.decisions || []).length === 0
+    ? '<div style="color:#64748b;font-size:11px;">尚无人工审核记录</div>'
+    : d.decisions.map(h => `
+        <div class="hist-item">
+          <b>${esc(h.reviewer)}</b> · ${esc((h.decided_at || "").slice(0,19))}<br/>
+          ${esc(h.prev_status)} → <b>${esc(h.new_status)}</b>（${esc(h.reason)}）
+        </div>`).join("");
+
+  document.getElementById("rightBody").innerHTML = `
+    <div class="info-box">
+      楼号/区域：<b>${esc(c.building_no || "-")}</b> ｜ 数量：<b>${esc(c.quantity ?? "-")}</b> ｜ 系统分组：${groupBadge(c.system_group)}<br/>
+      系统理由：${esc(c.reason || "-")}<br/>
+      <span style="color:#64748b;font-size:11px;">注意：确认有超限开口不会自动确认扣重，扣重需另行核对计量基数与已扣情况。</span>
+    </div>
+    ${unresolvedHtml}
+    <div class="sec-title">人工复核判定（快捷键 1 / 2 / 3，即时落库断点续审）</div>
+    <div class="review-box">
+      <textarea id="reasonInput" rows="2" placeholder="可选填写复核理由 / 合同依据 / 补充说明..."></textarea>
+      <div class="act-row">
+        <button class="btn danger" id="btnDec1">1 确认有超限开口</button>
+        <button class="btn warn" id="btnDec2">2 保留待核</button>
+        <button class="btn ok" id="btnDec3" ${d.can_mark_clear ? "" : "disabled"} title="${esc(d.block_clear_reason)}">3 已核未见超限</button>
+        <button class="btn" id="btnUndo">撤销人工结论</button>
+      </div>
+    </div>
+
+    <div class="sub-tabs">
+      <button class="sub-tab ${state.rightTab === "openings" ? "active" : ""}" id="tabBOpenings">
+        B版 逐处开口 (${(d.openings || []).length}) · 已核 ${d.b_progress?.verified_openings || 0}
+      </button>
+      <button class="sub-tab ${state.rightTab === "evidences" ? "active" : ""}" id="tabAEvidences">
+        A版 原始证据 (${(d.evidences || []).length})
+      </button>
+    </div>
+
+    <div id="paneBOpenings" style="display:${state.rightTab === "openings" ? "block" : "none"};">
+      <div style="font-size:11px;color:#475569;margin-bottom:6px;">
+        提示：仅确认构件有开口不会自动勾选「逐处核完」；点选下方卡片聚焦红框，或点顶部「框选补录(B)」在图上直接画框。
+      </div>
+      ${(d.openings || []).length === 0
+        ? '<div style="color:#64748b;font-size:12px;">当前无归并开口，可使用上方「框选补录(B)」手工画框补录。</div>'
+        : (d.openings || []).map(op => {
+            const act = op.opening_id === state.activeEvidenceId ? "active" : "";
+            const confCls = op.dim_conflict ? "conflict" : "";
+            const canSplit = (op.view_evidence_ids || []).length >= 2 || (op.count_in_part || 1) >= 2;
+            const conflictHtml = op.dim_conflict
+              ? `<div class="conflict-strip"><b>标注/几何冲突并列：</b>${esc(JSON.stringify(op.dim_conflict))}</div>`
+              : "";
+            const crossHtml = (op.cross_view_evidence_ids || []).length
+              ? `<span class="badge" style="background:#e0e7ff;color:#3730a3;">跨视图(${op.cross_view_evidence_ids.length})</span>`
+              : "";
+            const qtyGrpHtml = op.is_quantity_group
+              ? `<span class="badge wait">数量组×${op.count_in_part}</span>`
+              : "";
+            const mergeHtml = (op.view_evidence_ids || []).length >= 2
+              ? `<span class="badge none">归并${op.view_evidence_ids.length}证</span>`
+              : "";
+            const qtyLine = `每件:${op.count_in_part} | 批次件数:${op.batch_part_qty ?? "-"} | 构件数:${op.component_qty ?? "-"}`;
+            return `
+              <div class="op-card ${act} ${confCls}" data-opid="${esc(op.opening_id)}" data-rel="${esc(op.source_rel_path || "")}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;cursor:pointer;" class="op-focus-hd">
+                  <span><b>${esc(op.opening_id)}</b> · ${esc(op.shape_type)}</span>
+                  <span>${mergeHtml} ${qtyGrpHtml} ${crossHtml}</span>
+                </div>
+                <div class="meta-line">对象:${esc(op.part_no || "构件装配面")} | 来源:${esc(op.dim_source || "-")}</div>
+                <div class="meta-line">${esc(qtyLine)} | 证据:${esc((op.view_evidence_ids || []).join(",") || "手工框选")}</div>
+                ${conflictHtml}
+                <div class="op-inputs">
+                  <input class="op-dim-in" type="number" step="0.1" value="${op.dim_value_mm ?? ""}" placeholder="尺寸mm(测不准留空)" />
+                  <input class="op-cnt-in" type="number" min="1" value="${op.count_in_part || 1}" title="每件开口数" />
+                </div>
+                <input class="op-note-in" style="width:100%;padding:3px 6px;border:1px solid #cbd5e1;border-radius:4px;font-size:11px;" value="${esc(op.review_note || "")}" placeholder="逐处终审/计量理由..." />
+                <div class="chk-grid">
+                  <label><input type="checkbox" class="op-chk-loc" ${op.location_verified ? "checked" : ""}/> 已定位</label>
+                  <label><input type="checkbox" class="op-chk-dim" ${op.dim_verified ? "checked" : ""}/> 尺寸已核</label>
+                  <label><input type="checkbox" class="op-chk-qty" ${op.qty_verified ? "checked" : ""}/> 数量已核</label>
+                  <label><input type="checkbox" class="op-chk-meas" ${op.measurable_flag ? "checked" : ""}/> 纳入计量</label>
+                </div>
+                <div class="op-btns">
+                  <button class="btn primary op-save-btn" style="flex:1;padding:3px 6px;font-size:11px;">保存逐处终审</button>
+                  ${canSplit ? '<button class="btn warn op-split-btn" style="padding:3px 6px;font-size:11px;">拆分合并</button>' : ""}
+                </div>
+              </div>`;
+          }).join("")}
+    </div>
+
+    <div id="paneAEvidences" style="display:${state.rightTab === "evidences" ? "block" : "none"};">
+      <div id="evList">${evsHtml}</div>
+      <div class="sec-title">文字补录遗漏线索</div>
+      <div class="review-box">
+        <select id="manShape">
+          <option value="圆孔/螺栓孔">圆孔/螺栓孔</option>
+          <option value="方孔/矩形孔">方孔/矩形孔</option>
+          <option value="长圆孔">长圆孔</option>
+          <option value="边角切角">边角切角</option>
+          <option value="边槽/缺口">边槽/缺口</option>
+          <option value="异形孔/管件开槽">异形孔/管件开槽</option>
+        </select>
+        <input id="manPart" placeholder="来源零件号（可留空表示构件图）" />
+        <input id="manDim" type="number" step="0.1" placeholder="人工实测代表尺寸 mm（可选）" />
+        <input id="manDesc" placeholder="补录说明（例如：腹板穿管孔 Φ150 漏检）" />
+        <button class="btn primary" id="btnAddManual" style="width:100%;">+ 保存人工补录线索</button>
+      </div>
+    </div>
+
+    <div class="sec-title">审核历史（只追加留痕）</div>
+    <div>${histHtml}</div>
+  `;
+
+  document.getElementById("btnDec1").onclick = () => submitReview("确认有超限开口");
+  document.getElementById("btnDec2").onclick = () => submitReview("保留待核");
+  document.getElementById("btnDec3").onclick = () => submitReview("已核未见超限");
+  document.getElementById("btnUndo").onclick = () => submitReview("");
+  document.getElementById("btnAddManual").onclick = submitManualEvidence;
+  document.getElementById("tabBOpenings").onclick = () => { state.rightTab = "openings"; renderRightPanel(); };
+  document.getElementById("tabAEvidences").onclick = () => { state.rightTab = "evidences"; renderRightPanel(); };
+
+  document.querySelectorAll(".ev-card[data-evid]").forEach(el => {
+    el.onclick = async () => {
+      state.activeEvidenceId = el.dataset.evid;
+      const rel = el.dataset.rel;
+      if (rel && rel !== "人工补录" && rel !== state.activeDrawingRel) {
+        await loadDrawingSvg(rel);
+      }
+      state.zoomedToEvidence = false;
+      focusActiveEvidence();
+      renderRightPanel();
+    };
+  });
+
+  document.querySelectorAll(".op-card[data-opid]").forEach(card => {
+    const opId = card.dataset.opid;
+    const rel = card.dataset.rel;
+    card.querySelector(".op-focus-hd").onclick = async () => {
+      state.activeEvidenceId = opId;
+      if (rel && rel !== state.activeDrawingRel) {
+        await loadDrawingSvg(rel);
+      }
+      state.zoomedToEvidence = false;
+      focusActiveEvidence();
+      renderRightPanel();
+    };
+    card.querySelector(".op-save-btn").onclick = async () => {
+      try {
+        await apiPost("/api/opening/review", {
+          batch: state.batchKey,
+          opening_id: opId,
+          dim_value_mm: card.querySelector(".op-dim-in").value,
+          count_in_part: card.querySelector(".op-cnt-in").value,
+          review_note: card.querySelector(".op-note-in").value,
+          location_verified: card.querySelector(".op-chk-loc").checked,
+          dim_verified: card.querySelector(".op-chk-dim").checked,
+          qty_verified: card.querySelector(".op-chk-qty").checked,
+          measurable_flag: card.querySelector(".op-chk-meas").checked,
+          reviewer: document.getElementById("reviewerInput").value || "结算员",
+        });
+        toast(`已保存逐处终审：${opId}`);
+        await selectComponent(state.selectedComponentNo);
+      } catch (err) {
+        toast(`保存失败：${err.message}`, 4500);
+      }
+    };
+    const splitBtn = card.querySelector(".op-split-btn");
+    if (splitBtn) {
+      splitBtn.onclick = async () => {
+        try {
+          const res = await apiPost("/api/opening/split", {
+            batch: state.batchKey,
+            opening_id: opId,
+            reason: card.querySelector(".op-note-in").value || "人工拆分误合并/数量组",
+            reviewer: document.getElementById("reviewerInput").value || "结算员",
+          });
+          toast(`已拆分 ${opId} -> ${(res.child_opening_ids || []).join(", ")}`, 4500);
+          await selectComponent(state.selectedComponentNo);
+        } catch (err) {
+          toast(`拆分失败：${err.message}`, 4500);
+        }
+      };
+    }
+  });
+}
+
+async function submitReview(newStatus) {
+  if (!state.selectedComponentNo) return;
+  if (newStatus === "已核未见超限" && !state.detail?.can_mark_clear) {
+    toast(state.detail?.block_clear_reason || "存在未结缺项，禁止直接选 3");
+    return;
+  }
+  const reviewer = document.getElementById("reviewerInput").value || "结算员";
+  const reason = document.getElementById("reasonInput")?.value || "";
+  try {
+    await apiPost("/api/review", {
+      batch: state.batchKey,
+      component_no: state.selectedComponentNo,
+      new_status: newStatus,
+      reviewer,
+      reason,
+    });
+    toast(`已保存：${state.selectedComponentNo} -> ${newStatus || "撤销复核"}`);
+    const curComp = state.selectedComponentNo;
+    await loadBatch(state.batchKey);
+    await selectComponent(curComp);
+  } catch (err) {
+    toast(`操作被拦截：${err.message}`, 4500);
+  }
+}
+
+async function submitManualEvidence() {
+  const desc = (document.getElementById("manDesc")?.value || "").trim();
+  if (!desc) { toast("请填写补录说明"); return; }
+  try {
+    await apiPost("/api/evidence/manual", {
+      batch: state.batchKey,
+      component_no: state.selectedComponentNo,
+      shape_type: document.getElementById("manShape").value,
+      part_no: document.getElementById("manPart").value,
+      dim_value_mm: document.getElementById("manDim").value,
+      description: desc,
+      reviewer: document.getElementById("reviewerInput").value || "结算员",
+    });
+    toast("已补录人工线索并写入审核日志");
+    const curComp = state.selectedComponentNo;
+    await loadBatch(state.batchKey);
+    await selectComponent(curComp);
+  } catch (err) {
+    toast(`补录失败：${err.message}`);
+  }
+}
+
+// Toolbar & filter bindings
+document.getElementById("searchInput").oninput = e => { state.searchText = e.target.value; renderComponentList(); };
+document.getElementById("groupPills").querySelectorAll(".pill").forEach(p => {
+  p.onclick = () => {
+    document.querySelectorAll("#groupPills .pill").forEach(x => x.classList.remove("active"));
+    p.classList.add("active");
+    state.filterGroup = p.dataset.grp;
+    renderComponentList();
+  };
+});
+document.getElementById("zoomInBtn").onclick = () => zoomSvg(0.75);
+document.getElementById("zoomOutBtn").onclick = () => zoomSvg(1.33);
+document.getElementById("fitBtn").onclick = fitSvg;
+document.getElementById("focusEvBtn").onclick = focusActiveEvidence;
+document.getElementById("toggleBoxesBtn").onclick = () => document.getElementById("svgStage").classList.toggle("hide-boxes");
+
+document.getElementById("openCadBtn").onclick = async () => {
+  const dObj = (state.detail?.drawings || []).find(d => d.rel_path === state.activeDrawingRel);
+  if (!dObj) { toast("当前未选中图纸"); return; }
+  try {
+    const res = await apiPost("/api/open-cad", { batch: state.batchKey, abs_path: dObj.abs_path });
+    toast(res.message, 5000);
+  } catch (err) {
+    toast(err.message, 5000);
+  }
+};
+
+document.getElementById("exportBtn").onclick = async () => {
+  if (!state.batchKey) return;
+  try {
+    const res = await apiPost("/api/export-excel", { batch: state.batchKey });
+    toast(`已导出复核底稿：${res.excel_path}（链接校验 ${res.valid_links}/${res.checked_links}）`, 6000);
+  } catch (err) {
+    toast(`导出失败：${err.message}`, 4500);
+  }
+};
+
+// Mouse wheel zoom & drag pan on SVG stage
+const stage = document.getElementById("svgStage");
+stage.addEventListener("wheel", e => {
+  e.preventDefault();
+  zoomSvg(e.deltaY < 0 ? 0.85 : 1.18);
+}, { passive: false });
+
+function clientToSvgPoint(svg, clientX, clientY) {
+  const pt = svg.createSVGPoint();
+  pt.x = clientX;
+  pt.y = clientY;
+  const ctm = svg.getScreenCTM();
+  return ctm ? pt.matrixTransform(ctm.inverse()) : { x: 0, y: 0 };
+}
+
+function toggleBoxMode(forceOff = false) {
+  state.boxMode = forceOff ? false : !state.boxMode;
+  state.pendingCadBBox = null;
+  document.getElementById("svgStage").classList.toggle("box-mode", state.boxMode);
+  document.getElementById("manualBoxBar").classList.toggle("show", state.boxMode);
+  document.getElementById("boxModeBtn").classList.toggle("primary", state.boxMode);
+  document.getElementById("saveBoxBtn").disabled = true;
+  document.getElementById("boxCoordsLbl").textContent = "请在图纸上按住左键拖拽框选开口区域...";
+  document.querySelector("#svgStage #drawPreview")?.remove();
+}
+
+document.getElementById("boxModeBtn").onclick = () => toggleBoxMode(false);
+document.getElementById("cancelBoxBtn").onclick = () => toggleBoxMode(true);
+document.getElementById("saveBoxBtn").onclick = async () => {
+  if (!state.pendingCadBBox || !state.activeDrawingRel || !state.selectedComponentNo) return;
+  const activeDrawing = (state.detail?.drawings || []).find(d => d.rel_path === state.activeDrawingRel);
+  const partNo = activeDrawing?.role === "零件图" ? state.activeDrawingRel.split("/").pop().replace(/\.(dwg|dxf)$/i, "") : "";
+  try {
+    const res = await apiPost("/api/opening/manual-bbox", {
+      batch: state.batchKey,
+      component_no: state.selectedComponentNo,
+      source_rel_path: state.activeDrawingRel,
+      bbox: state.pendingCadBBox,
+      shape_type: document.getElementById("boxShape").value,
+      dim_value_mm: document.getElementById("boxDim").value,
+      count_in_part: document.getElementById("boxCnt").value,
+      part_no: partNo,
+      review_note: document.getElementById("boxNote").value,
+      reviewer: document.getElementById("reviewerInput").value || "结算员",
+    });
+    toast(`已保存手工框选开口：${res.opening_id}`, 4000);
+    toggleBoxMode(true);
+    state.rightTab = "openings";
+    state.activeEvidenceId = res.opening_id;
+    const relKeep = state.activeDrawingRel;
+    await selectComponent(state.selectedComponentNo);
+    if (relKeep) await loadDrawingSvg(relKeep);
+    highlightActiveBox(res.opening_id);
+  } catch (err) {
+    toast(`保存框选失败：${err.message}`, 4500);
+  }
+};
+
+stage.addEventListener("mousedown", e => {
+  if (!state.curViewBox) return;
+  const svg = stage.querySelector("svg");
+  if (state.boxMode && svg) {
+    state.drawingBox = true;
+    state.boxStartSvg = clientToSvgPoint(svg, e.clientX, e.clientY);
+    svg.querySelector("#drawPreview")?.remove();
+    const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    r.setAttribute("id", "drawPreview");
+    r.setAttribute("fill", "rgba(124,58,237,0.18)");
+    r.setAttribute("stroke", "#7c3aed");
+    r.setAttribute("stroke-width", "2.2");
+    r.setAttribute("vector-effect", "non-scaling-stroke");
+    r.setAttribute("stroke-dasharray", "6,3");
+    svg.appendChild(r);
+    return;
+  }
+  state.dragging = true;
+  stage.classList.add("dragging");
+  state.dragStart = { x: e.clientX, y: e.clientY, vb: [...state.curViewBox] };
+});
+window.addEventListener("mousemove", e => {
+  const svg = stage.querySelector("svg");
+  if (state.drawingBox && state.boxStartSvg && svg) {
+    const p = clientToSvgPoint(svg, e.clientX, e.clientY);
+    const rx = Math.min(state.boxStartSvg.x, p.x);
+    const ry = Math.min(state.boxStartSvg.y, p.y);
+    const rw = Math.abs(p.x - state.boxStartSvg.x);
+    const rh = Math.abs(p.y - state.boxStartSvg.y);
+    const preview = svg.querySelector("#drawPreview");
+    if (preview) {
+      preview.setAttribute("x", rx.toFixed(2));
+      preview.setAttribute("y", ry.toFixed(2));
+      preview.setAttribute("width", rw.toFixed(2));
+      preview.setAttribute("height", rh.toFixed(2));
+    }
+    return;
+  }
+  if (!state.dragging || !state.dragStart) return;
+  const rect = stage.getBoundingClientRect();
+  const dx = (e.clientX - state.dragStart.x) * (state.dragStart.vb[2] / Math.max(rect.width, 1));
+  const dy = (e.clientY - state.dragStart.y) * (state.dragStart.vb[3] / Math.max(rect.height, 1));
+  applyViewBox([state.dragStart.vb[0] - dx, state.dragStart.vb[1] - dy, state.dragStart.vb[2], state.dragStart.vb[3]]);
+});
+window.addEventListener("mouseup", () => {
+  if (state.drawingBox) {
+    state.drawingBox = false;
+    const svg = stage.querySelector("svg");
+    const preview = svg?.querySelector("#drawPreview");
+    if (svg && preview) {
+      const rx = Number(preview.getAttribute("x") || 0);
+      const ry = Number(preview.getAttribute("y") || 0);
+      const rw = Number(preview.getAttribute("width") || 0);
+      const rh = Number(preview.getAttribute("height") || 0);
+      if (rw > 0.5 && rh > 0.5) {
+        const miny = Number(svg.dataset.miny || 0);
+        const maxy = Number(svg.dataset.maxy || 0);
+        const cadY1 = (miny + maxy) - (ry + rh);
+        const cadY2 = (miny + maxy) - ry;
+        state.pendingCadBBox = [Number(rx.toFixed(2)), Number(cadY1.toFixed(2)), Number((rx + rw).toFixed(2)), Number(cadY2.toFixed(2))];
+        document.getElementById("boxCoordsLbl").textContent = `已框选 CAD 坐标: [${state.pendingCadBBox.join(", ")}]`;
+        document.getElementById("saveBoxBtn").disabled = false;
+      }
+    }
+    return;
+  }
+  state.dragging = false;
+  stage.classList.remove("dragging");
+});
+
+// Keyboard shortcuts (Proposal Section 06)
+window.addEventListener("keydown", e => {
+  const tag = (e.target && e.target.tagName || "").toUpperCase();
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (e.key === "1") { e.preventDefault(); submitReview("确认有超限开口"); }
+  else if (e.key === "2") { e.preventDefault(); submitReview("保留待核"); }
+  else if (e.key === "3") { e.preventDefault(); submitReview("已核未见超限"); }
+  else if (e.key === "b" || e.key === "B") { e.preventDefault(); toggleBoxMode(false); }
+  else if (e.code === "Space") { e.preventDefault(); focusActiveEvidence(); }
+  else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    const list = state.filteredComponents;
+    if (!list.length) return;
+    const idx = list.findIndex(c => c.component_no === state.selectedComponentNo);
+    const nextIdx = e.key === "ArrowDown" ? Math.min(list.length - 1, idx + 1) : Math.max(0, idx - 1);
+    if (nextIdx >= 0 && list[nextIdx]) selectComponent(list[nextIdx].component_no);
+  }
+});
+
+// Modal & desktop toolbar bindings
+document.getElementById("openDataDirBtn").onclick = async () => {
+  try {
+    const res = await apiPost("/api/open-data-dir", {});
+    toast(res.message, 4000);
+  } catch (err) { toast(err.message); }
+};
+
+document.getElementById("openScanModalBtn").onclick = async () => {
+  await loadAppInfoAndRules();
+  document.getElementById("scanModal").classList.add("show");
+};
+document.getElementById("closeScanModalBtn").onclick = () => document.getElementById("scanModal").classList.remove("show");
+document.getElementById("cancelScanModalBtn").onclick = () => document.getElementById("scanModal").classList.remove("show");
+
+document.getElementById("browseScanDirBtn").onclick = async () => {
+  try {
+    const res = await apiPost("/api/browse-folder", { initial_dir: document.getElementById("scanInputDir").value });
+    if (res.path) {
+      document.getElementById("scanInputDir").value = res.path;
+      const nameInput = document.getElementById("scanProjectName");
+      if (!nameInput.value.trim()) {
+        nameInput.value = res.path.split(/[\\/]/).filter(Boolean).pop() || "";
+      }
+    }
+  } catch (err) { toast(`打开文件夹弹窗失败：${err.message}`); }
+};
+
+document.getElementById("startScanBtn").onclick = async () => {
+  const inputDir = document.getElementById("scanInputDir").value.trim();
+  if (!inputDir) { toast("请先选择或填写原始图纸文件夹路径"); return; }
+  try {
+    const res = await apiPost("/api/jobs/scan", {
+      input_dir: inputDir,
+      project_name: document.getElementById("scanProjectName").value.trim(),
+      mode: document.getElementById("scanMode").value,
+      rule_path: document.getElementById("scanRuleSelect").value,
+      render_svg: document.getElementById("scanRenderSvg").checked,
+    });
+    document.getElementById("scanModal").classList.remove("show");
+    toast("已启动后台扫描任务，顶部进度条实时更新...", 3500);
+    pollJob(res.job_id);
+  } catch (err) { toast(`启动扫描失败：${err.message}`, 5000); }
+};
+
+document.getElementById("openRuleModalBtn").onclick = async () => {
+  await loadAppInfoAndRules();
+  document.getElementById("ruleModal").classList.add("show");
+};
+document.getElementById("closeRuleModalBtn").onclick = () => document.getElementById("ruleModal").classList.remove("show");
+document.getElementById("cancelRuleModalBtn").onclick = () => document.getElementById("ruleModal").classList.remove("show");
+document.getElementById("ruleFileSelect").onchange = e => {
+  const item = state.rules[Number(e.target.value)];
+  if (item) fillRuleForm(item);
+};
+document.getElementById("ruleNonCircleMode").onchange = e => {
+  document.getElementById("customNonCircleBox").style.display = e.target.value === "custom" ? "flex" : "none";
+};
+
+document.getElementById("saveRuleBtn").onclick = async () => {
+  try {
+    const res = await apiPost("/api/rules/save", {
+      rule_name: document.getElementById("ruleSaveName").value.trim() || "项目合同规则",
+      rule_config: buildRuleConfigFromForm(),
+    });
+    await loadAppInfoAndRules();
+    toast(`已保存规则：${res.filename}`, 4000);
+  } catch (err) { toast(`保存失败：${err.message}`, 5000); }
+};
+
+document.getElementById("saveAndRejudgeBtn").onclick = async () => {
+  if (!state.batchKey) { toast("请先选中一个已扫描批次再重判"); return; }
+  try {
+    const saved = await apiPost("/api/rules/save", {
+      rule_name: document.getElementById("ruleSaveName").value.trim() || "项目合同规则",
+      rule_config: buildRuleConfigFromForm(),
+    });
+    await loadAppInfoAndRules();
+    const job = await apiPost("/api/jobs/rejudge", {
+      batch: state.batchKey,
+      rule_path: saved.path,
+    });
+    document.getElementById("ruleModal").classList.remove("show");
+    toast("已保存规则并启动秒级无重扫重判...", 3000);
+    pollJob(job.job_id);
+  } catch (err) { toast(`重判失败：${err.message}`, 5000); }
+};
+
+init().catch(err => toast(`初始化失败：${err.message}`, 6000));
+</script>
+</body>
+</html>
